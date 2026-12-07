@@ -24,7 +24,6 @@ export interface MappedApp {
   readonly name: string;
   readonly commandline: string;
   readonly icon: string;
-  // Phase 2: decides between editing the original in place or shadowing it
   readonly filename: string;
   readonly isGenerated: boolean;
   readonly hasIcon: boolean;
@@ -41,34 +40,53 @@ export interface AppCatalog {
   lookup(desktopId: string): Nullable<MappedApp>;
 }
 
-export type EntryMatchType = "existing" | "synthetic";
+export type EntryMatchType = "ghost" | "synthetic";
 
 export interface MatchResult {
-  readonly app: Nullable<MappedApp>;
   readonly matchType: MatchType;
   readonly score: number;
-  // TODO maybe delete this
-  readonly runnerUpScore?: number;
-  // TODO: and this
   readonly reason: string;
   readonly kind: EntryMatchType;
 }
+
+export interface GhostMatchResult extends MatchResult {
+  readonly app: MappedApp;
+  readonly kind: "ghost";
+}
+
+export interface SyntheticMatchResult extends MatchResult {
+  readonly exe: Nullable<Gio.File>;
+  readonly title: string;
+  readonly kind: "synthetic";
+}
+
+export type AnyMatchResult = GhostMatchResult | SyntheticMatchResult;
 
 export type MatchType = "deterministic" | "heuristic" | "exeExtractor";
 
 export interface MatchStrategy {
   readonly name: MatchType;
-  match(win: MappedWindow, catalog: AppCatalog): Nullable<MatchResult>;
+  match(
+    win: MappedWindow,
+    catalog: AppCatalog,
+  ): MaybePromise<Nullable<AnyMatchResult>>;
 }
 
-export interface FixRequest {
+export interface FixRequest<T extends MatchResult> {
   wmClass: string;
-  appInfo: GioUnix.DesktopAppInfo;
-  match: MatchResult;
+  match: T;
 }
 
-export interface Writer {
-  apply(request: FixRequest): Promise<Nullable<Gio.File>>;
+export interface GhostFixRequest extends FixRequest<GhostMatchResult> {
+  appInfo: GioUnix.DesktopAppInfo;
+}
+
+export type SyntheticFixRequest = FixRequest<SyntheticMatchResult>;
+
+export interface Writer<T extends FixRequest<MatchResult>> {
+  apply(request: T): Promise<Nullable<Gio.File>>;
 }
 
 export type Nullable<T> = T | null;
+
+export type MaybePromise<T> = T | Promise<T>;

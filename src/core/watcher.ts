@@ -74,10 +74,10 @@ export class Watcher {
     });
   }
 
-  #run(win: Meta.Window, tracked: TrackedWindow, isRetry: boolean) {
+  async #run(win: Meta.Window, tracked: TrackedWindow, isRetry: boolean) {
     let outcome: FixerOutcome = "done";
     try {
-      outcome = this.fixer.apply(win, isRetry);
+      outcome = await this.fixer.apply(win, isRetry);
     } catch (err) {
       logger.error("window inspection failed", err);
     }

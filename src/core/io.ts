@@ -25,7 +25,11 @@ export async function readText(file: Gio.File): Promise<string> {
 }
 
 export function writeText(file: Gio.File, text: string): Promise<void> {
-  const bytes = new GLib.Bytes(new TextEncoder().encode(text));
+  return writeBytes(file, new TextEncoder().encode(text));
+}
+
+export function writeBytes(file: Gio.File, data: Uint8Array): Promise<void> {
+  const bytes = new GLib.Bytes(data);
 
   return new Promise((resolve, reject) => {
     file.replace_contents_bytes_async(

@@ -17,6 +17,7 @@ export const APPS_INSTALLED_CHANGED = "installed-changed";
 export const DESKTOP_ENTRY_DIR_CHANGED = "changed";
 export const LOGGER_PREFIX = "[IconMatcher] ";
 export const DESKTOP_SUFFIX = ".desktop";
+export const ICON_SUFFIX = ".png";
 export const MIN_MATCH_SCORE = 50;
 export const MIN_STRING_LENGTH = 3;
 export const FALLBACK_ICON = "application-x-executable";
@@ -28,4 +29,5 @@ export const SettingsKey = {
   debug: "debug",
   blacklist: "blacklisted-wm-classes",
   autoSync: "auto-sync",
+  exeIcons: "exe-icons",
 } as const;

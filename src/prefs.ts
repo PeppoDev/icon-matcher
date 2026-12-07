@@ -8,10 +8,10 @@ import {
 } from "resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js";
 import { SettingsKey } from "./constants.js";
 import { logger } from "./core/logger.js";
-import { GhostHandler } from "./entries/ghostHandler.js";
+import { EntryStore } from "./entries/entryStore.js";
 
 export default class IconMatcherPreferences extends ExtensionPreferences {
-  #store = new GhostHandler();
+  #store = new EntryStore();
 
   fillPreferencesWindow(window: Adw.PreferencesWindow): Promise<void> {
     const settings = this.getSettings();

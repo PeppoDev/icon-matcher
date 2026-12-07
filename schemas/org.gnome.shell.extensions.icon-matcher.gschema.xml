@@ -45,5 +45,14 @@
       </description>
     </key>
 
+    <!-- TODO: change to false before the release -->
+    <key name="exe-icons" type="b">
+      <default>true</default>
+      <summary>Icons from Windows executables</summary>
+      <description>
+        Experimental and invasive: when a window has no matching desktop entry, read /proc to find its Windows executable (Wine/Proton) and use the icon inside it.
+      </description>
+    </key>
+
   </schema>
 </schemalist>

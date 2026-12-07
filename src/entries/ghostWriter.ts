@@ -1,18 +1,18 @@
-import type Gio from "gi://Gio";
+import Gio from "gi://Gio";
 
-import { updateDesktopDatabase } from "../core/io.js";
+import { loadKeyFile, updateDesktopDatabase } from "../core/io.js";
 import { logger } from "../core/logger.js";
-import type { FixRequest, Nullable, Writer } from "../types.js";
-import type { GhostHandler } from "./ghostHandler.js";
+import type { GhostFixRequest, Nullable, Writer } from "../types.js";
+import type { EntryStore } from "./entryStore.js";
 
-export class GhostWriter implements Writer {
-  constructor(private readonly store: GhostHandler) {}
+export class GhostWriter implements Writer<GhostFixRequest> {
+  constructor(private readonly store: EntryStore) {}
 
   async apply({
     wmClass,
     appInfo,
     match,
-  }: FixRequest): Promise<Nullable<Gio.File>> {
+  }: GhostFixRequest): Promise<Nullable<Gio.File>> {
     const id = appInfo.get_id();
 
     if (appInfo.get_startup_wm_class() === wmClass) {
@@ -29,13 +29,13 @@ export class GhostWriter implements Writer {
     }
 
     const target = this.store.fileFor(wmClass);
-    const fileExists = await this.store.exists(target);
-    if (fileExists) {
+    if (await this.store.exists(target)) {
       logger.debug(`Fix already on disk: ${target.get_path()}`);
       return target;
     }
 
-    await this.store.write(target, {
+    const keyFile = await loadKeyFile(Gio.File.new_for_path(source));
+    await this.store.save(target, keyFile, {
       kind: "ghost",
       source,
       wmClass,

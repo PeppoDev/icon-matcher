@@ -6,8 +6,10 @@ import { blackList } from "./blacklist.js";
 import { logger } from "./logger.js";
 
 export class ExtensionSettings {
-  #debug = false;
-  #autoSync = true;
+  #isDebugEnabled = false;
+  // TODO: change to false
+  #isAutoSyncEnabled = true;
+  #isExeExtractorEnabled = true;
   #settings: Nullable<Gio.Settings> = null;
 
   constructor(settings: Gio.Settings) {
@@ -21,15 +23,24 @@ export class ExtensionSettings {
 
   #init(settings: Gio.Settings) {
     this.#settings = settings;
-    this.#debug = settings.get_boolean(SettingsKey.debug);
-    this.#autoSync = settings.get_boolean(SettingsKey.autoSync);
+    this.#isDebugEnabled = settings.get_boolean(SettingsKey.debug);
+    this.#isAutoSyncEnabled = settings.get_boolean(SettingsKey.autoSync);
+    this.#isExeExtractorEnabled = settings.get_boolean(SettingsKey.exeIcons);
     blackList.setPatterns(settings.get_strv(SettingsKey.blacklist));
-    logger.setDebug(this.#debug);
+    logger.setDebug(this.#isDebugEnabled);
     logger.debug("Settigns inited");
   }
 
-  get autoSync(): boolean {
-    return this.#autoSync;
+  get isAutoSyncEnabled(): boolean {
+    return this.#isAutoSyncEnabled;
+  }
+
+  get isDebugEnabled(): boolean {
+    return this.#isDebugEnabled;
+  }
+
+  get isExeExtractorEnabled(): boolean {
+    return this.#isExeExtractorEnabled;
   }
 
   reset() {

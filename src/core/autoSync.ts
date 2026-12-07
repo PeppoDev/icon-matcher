@@ -5,7 +5,7 @@ import {
   AUTO_SYNC_DELAY_SECONDS,
   DESKTOP_ENTRY_DIR_CHANGED,
 } from "../constants.js";
-import type { GhostHandler } from "../entries/ghostHandler.js";
+import type { EntryStore } from "../entries/entryStore.js";
 import { logger } from "./logger.js";
 import type { ExtensionSettings } from "./settings.js";
 
@@ -14,7 +14,7 @@ export class AutoSync {
   #timeoutId = 0;
 
   constructor(
-    private readonly store: GhostHandler,
+    private readonly store: EntryStore,
     private readonly settings: ExtensionSettings,
   ) {}
 
@@ -28,7 +28,7 @@ export class AutoSync {
 
   #schedule() {
     this.#cancel();
-    if (!this.settings.autoSync) return;
+    if (!this.settings.isAutoSyncEnabled) return;
 
     logger.debug(
       `Desktop entries changed, syncing in ${AUTO_SYNC_DELAY_SECONDS}s`,
