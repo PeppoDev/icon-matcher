@@ -1,13 +1,14 @@
 import type Meta from "gi://Meta";
-import { MappedWindow, HeuristicWindow } from "../types.js";
-import { steamGameIdFromWmClass } from "../utils/steam.js";
+import { HeuristicWindow, MappedWindow } from "../types.js";
 import { normalize } from "../utils/normalize.js";
+import { steamGameIdFromWmClass } from "../utils/steam.js";
 
 export function toMappedWindow(win: Meta.Window): MappedWindow {
   return {
     wmClass: win.get_wm_class() ?? "",
     appId: win.get_gtk_application_id() ?? "",
     title: win.get_title() ?? "",
+    pid: win.get_pid(),
   };
 }
 

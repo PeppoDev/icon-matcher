@@ -1,8 +1,8 @@
 import type Gio from "gi://Gio";
 import GioUnix from "gi://GioUnix";
+import { FALLBACK_ICON, MATCHED_DIR } from "../constants.js";
 import type { MappedApp } from "../types.js";
 import { normalize } from "../utils/normalize.js";
-import { FALLBACK_ICON, MATCHED_DIR } from "../constants.js";
 
 export interface RawAppInfo {
   id: string;

@@ -6,12 +6,17 @@ import type {
   Nullable,
 } from "../types.js";
 import { DeterministicStrategy } from "./strategies/deterministic.js";
+import { ExeExtractor } from "./strategies/exeExtractor.js";
 import { HeuristicStrategy } from "./strategies/heuristic.js";
 
 export class Matcher {
   #strategies: MatchStrategy[] = [];
   constructor() {
-    this.#strategies = [new DeterministicStrategy(), new HeuristicStrategy()];
+    this.#strategies = [
+      new DeterministicStrategy(),
+      new HeuristicStrategy(),
+      new ExeExtractor(),
+    ];
   }
 
   match(win: MappedWindow, catalog: AppCatalog): Nullable<MatchResult> {

@@ -67,7 +67,7 @@ export class Fixer {
     }
 
     logger.debug(
-      `\t✔ Best candidate: ${result.app.id} (${result.matchType}, score=${result.score}, ` +
+      `\t✔ Best candidate: ${result?.app?.id} (${result.matchType}, score=${result.score}, ` +
         `runner-up=${result.runnerUpScore}, rule="${result.reason}") — applying fix`,
     );
 
@@ -80,9 +80,10 @@ export class Fixer {
   }
 
   async #apply(wmClass: string, result: MatchResult) {
-    const appInfo = this.#indexer.desktopAppInfo(result.app.id);
+    // @ts-ignore
+    const appInfo = this.#indexer.desktopAppInfo(result?.app?.id);
     if (!appInfo) {
-      logger.debug(`${result.app.id} has no desktop entry, skipping`);
+      logger.debug(`${result?.app?.id} has no desktop entry, skipping`);
       return;
     }
 
@@ -98,7 +99,6 @@ export class Fixer {
     return !icon || icon === FALLBACK_ICON;
   }
 
-  // TODO: verify if everthing is necessary
   async #onAppsChanged() {
     for (const [wmClass, file] of [...this.#fixed]) {
       if (!file || (await fileExists(file))) continue;

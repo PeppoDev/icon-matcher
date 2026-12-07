@@ -5,11 +5,11 @@ export type Callback = (...args: any[]) => unknown;
 
 export type FixerOutcome = "done" | "wait-wm-class" | "retry-on-title";
 
-// TODO include PID for generated desktop entries
 export interface MappedWindow {
   readonly wmClass: string;
   readonly appId: string;
   readonly title: string;
+  readonly pid: string;
 }
 
 export interface HeuristicWindow {
@@ -41,24 +41,20 @@ export interface AppCatalog {
   lookup(desktopId: string): Nullable<MappedApp>;
 }
 
-export type EntryMatchType = "existing";
+export type EntryMatchType = "existing" | "synthetic";
 
-export interface EntryMatch {
-  readonly app: MappedApp;
+export interface MatchResult {
+  readonly app: Nullable<MappedApp>;
   readonly matchType: MatchType;
   readonly score: number;
-  readonly runnerUpScore: number;
+  // TODO maybe delete this
+  readonly runnerUpScore?: number;
+  // TODO: and this
   readonly reason: string;
+  readonly kind: EntryMatchType;
 }
 
-export interface ExistingEntryMatch extends EntryMatch {
-  // it will have more
-  readonly kind: "existing";
-}
-
-export type MatchType = "deterministic" | "heuristic";
-
-export type MatchResult = ExistingEntryMatch;
+export type MatchType = "deterministic" | "heuristic" | "exeExtractor";
 
 export interface MatchStrategy {
   readonly name: MatchType;
@@ -68,7 +64,7 @@ export interface MatchStrategy {
 export interface FixRequest {
   wmClass: string;
   appInfo: GioUnix.DesktopAppInfo;
-  match: ExistingEntryMatch;
+  match: MatchResult;
 }
 
 export interface Writer {

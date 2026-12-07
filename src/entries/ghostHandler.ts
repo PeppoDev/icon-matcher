@@ -112,6 +112,7 @@ export class GhostHandler {
       this.#getString(keyFile, MetaKey.score) ?? legacy.score ?? 0,
     );
     return {
+      // TODO: read the kind from the file (ghost x synthetic), files without it are legacy ghosts
       kind: "ghost",
       source,
       wmClass,
@@ -123,6 +124,7 @@ export class GhostHandler {
     };
   }
 
+  // TODO: analyze how the precedence between entry types (existing x synthesized) will work here
   async sync(): Promise<SyncReport> {
     const report: SyncReport = { synced: 0, skipped: 0, failed: 0, deleted: 0 };
 
