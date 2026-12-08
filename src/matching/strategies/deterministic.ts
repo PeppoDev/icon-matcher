@@ -1,8 +1,8 @@
 import { DETERMINISTIC_SCORE } from "../../constants.js";
 import {
   AppCatalog,
+  GhostMatchResult,
   MappedWindow,
-  MatchResult,
   MatchStrategy,
   Nullable,
 } from "../../types.js";
@@ -33,7 +33,7 @@ export function deterministicLookups(win: MappedWindow): [string, string[]][] {
 export class DeterministicStrategy implements MatchStrategy {
   readonly name = "deterministic" as const;
 
-  match(win: MappedWindow, catalog: AppCatalog): Nullable<MatchResult> {
+  match(win: MappedWindow, catalog: AppCatalog): Nullable<GhostMatchResult> {
     for (const [source, ids] of deterministicLookups(win)) {
       for (const id of ids) {
         const app = catalog.lookup(id);
@@ -41,11 +41,10 @@ export class DeterministicStrategy implements MatchStrategy {
         if (!app || !app.hasIcon || app.isGenerated) continue;
 
         return {
-          kind: "existing",
+          kind: "ghost",
           app,
           matchType: "deterministic",
           score: DETERMINISTIC_SCORE,
-          runnerUpScore: 0,
           reason: `${source} = desktop id`,
         };
       }

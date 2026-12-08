@@ -6,10 +6,10 @@ import {
 import { toHeuristicWindow } from "../../mappers/window.js";
 import type {
   AppCatalog,
+  GhostMatchResult,
   HeuristicWindow,
   MappedApp,
   MappedWindow,
-  MatchResult,
   MatchStrategy,
   Nullable,
 } from "../../types.js";
@@ -152,31 +152,26 @@ export function scoreCandidate(win: HeuristicWindow, app: MappedApp): Score {
 export class HeuristicStrategy implements MatchStrategy {
   readonly name = "heuristic" as const;
 
-  match(win: MappedWindow, catalog: AppCatalog): Nullable<MatchResult> {
+  match(win: MappedWindow, catalog: AppCatalog): Nullable<GhostMatchResult> {
     const prepared = toHeuristicWindow(win);
     let best: Nullable<{ app: MappedApp; score: Score }> = null;
-    let runnerUpScore = 0;
 
     for (const app of catalog.all()) {
       if (!app.hasIcon || app.isGenerated) continue;
 
       const score = scoreCandidate(prepared, app);
       if (score.score > (best?.score.score ?? 0)) {
-        runnerUpScore = best?.score.score ?? 0;
         best = { app, score };
-      } else if (score.score > runnerUpScore) {
-        runnerUpScore = score.score;
       }
     }
 
     if (!best || best.score.score < MIN_MATCH_SCORE) return null;
 
     return {
-      kind: "existing",
+      kind: "ghost",
       app: best.app,
       matchType: "heuristic",
       score: best.score.score,
-      runnerUpScore,
       reason: best.score.rule,
     };
   }

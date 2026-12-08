@@ -2,10 +2,7 @@ import GLib from "gi://GLib";
 import Meta from "gi://Meta";
 
 import {
-  MAX_TITLE_RETRIES,
-  NOTIFY_TITLE,
   NOTIFY_WMCLASS,
-  TITLE_RETRY_DELAY_MS,
   WINDOW_CREATED,
   WINDOW_INSPECT_DELAY_MS,
   WINDOW_UNMANAGED,
@@ -23,14 +20,11 @@ const ALLOWED_WINDOW_TYPES = [
 
 // - done: stop watching the window
 // - wait-wm-class: inspect again as soon as the window gets a wm class
-// - retry-on-title: nothing matched, inspect again if the title changes
-
 interface TrackedWindow {
   timeoutId: Nullable<number>;
   titleRetries: number;
 }
 
-// TODO check if title match resolve some of hard matches
 export class Watcher {
   #tracked = new Map<Meta.Window, TrackedWindow>();
 
@@ -74,10 +68,10 @@ export class Watcher {
     });
   }
 
-  #run(win: Meta.Window, tracked: TrackedWindow, isRetry: boolean) {
+  async #run(win: Meta.Window, tracked: TrackedWindow, isRetry: boolean) {
     let outcome: FixerOutcome = "done";
     try {
-      outcome = this.fixer.apply(win, isRetry);
+      outcome = await this.fixer.apply(win, isRetry);
     } catch (err) {
       logger.error("window inspection failed", err);
     }
@@ -89,18 +83,6 @@ export class Watcher {
         );
         this.#waitFor(win, tracked, NOTIFY_WMCLASS, () =>
           this.#run(win, tracked, isRetry),
-        );
-        break;
-
-      // TODO: Maybe this is just over
-      case "retry-on-title":
-        if (tracked.titleRetries >= MAX_TITLE_RETRIES) {
-          this.#untrack(win);
-          break;
-        }
-        tracked.titleRetries++;
-        this.#waitFor(win, tracked, NOTIFY_TITLE, () =>
-          this.#schedule(win, tracked, TITLE_RETRY_DELAY_MS, true),
         );
         break;
       case "done":

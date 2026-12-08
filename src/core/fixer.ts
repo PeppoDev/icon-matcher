@@ -5,8 +5,16 @@ import Shell from "gi://Shell";
 import { FALLBACK_ICON } from "../constants.js";
 import { toMappedWindow } from "../mappers/window.js";
 import type { Matcher } from "../matching/matcher.js";
-import type { MatchResult, Nullable } from "../types.js";
-import { FixerOutcome, Writer } from "../types.js";
+import type {
+  AnyMatchResult,
+  FixerOutcome,
+  GhostFixRequest,
+  GhostMatchResult,
+  Nullable,
+  SyntheticFixRequest,
+  SyntheticMatchResult,
+  Writer,
+} from "../types.js";
 import { hasControlChars } from "../utils/normalize.js";
 import { AppIndexer } from "./appIndexer.js";
 import { blackList } from "./blacklist.js";
@@ -22,16 +30,17 @@ export class Fixer {
 
   constructor(
     private readonly matcher: Matcher,
-    private readonly writer: Writer,
+    private readonly ghostWriter: Writer<GhostFixRequest>,
+    private readonly syntheticWriter: Writer<SyntheticFixRequest>,
   ) {
     this.#indexer = new AppIndexer(() => this.#onAppsChanged());
   }
 
-  apply(win: Meta.Window, isRetry: boolean): FixerOutcome {
+  apply(win: Meta.Window, isRetry: boolean): Promise<FixerOutcome> {
     return this.#inspect(win, isRetry);
   }
 
-  #inspect(win: Meta.Window, isRetry: boolean): FixerOutcome {
+  async #inspect(win: Meta.Window, isRetry: boolean): Promise<FixerOutcome> {
     const window = toMappedWindow(win);
     const { wmClass, title } = window;
     logger.debug(
@@ -60,15 +69,17 @@ export class Fixer {
       return "done";
     }
 
-    const result = this.matcher.match(window, this.#indexer);
+    const result = await this.matcher.match(window, this.#indexer);
+
     if (!result) {
       logger.debug("-> No candidate found, cannot fix automatically");
-      return "retry-on-title";
+      return "done";
     }
 
+    const candidate = result.kind === "ghost" ? result.app.id : wmClass;
     logger.debug(
-      `\t✔ Best candidate: ${result.app.id} (${result.matchType}, score=${result.score}, ` +
-        `runner-up=${result.runnerUpScore}, rule="${result.reason}") — applying fix`,
+      `\t✔ Best candidate: ${candidate} (${result.matchType}, score=${result.score}, ` +
+        `rule="${result.reason}") — applying fix`,
     );
 
     this.#fixed.set(wmClass, null);
@@ -79,26 +90,49 @@ export class Fixer {
     return "done";
   }
 
-  async #apply(wmClass: string, result: MatchResult) {
-    const appInfo = this.#indexer.desktopAppInfo(result.app.id);
-    if (!appInfo) {
-      logger.debug(`${result.app.id} has no desktop entry, skipping`);
-      return;
+  async #apply(wmClass: string, result: AnyMatchResult) {
+    let file: Nullable<Gio.File>;
+    if (result.kind === "synthetic") {
+      file = await this.#applySynthetic(wmClass, result);
+    } else {
+      file = await this.#applyGhost(wmClass, result);
     }
 
-    const file = await this.writer.apply({ wmClass, appInfo, match: result });
     if (!this.#disposed && this.#fixed.has(wmClass))
       this.#fixed.set(wmClass, file);
+  }
+
+  async #applySynthetic(
+    wmClass: string,
+    match: SyntheticMatchResult,
+  ): Promise<Nullable<Gio.File>> {
+    return await this.syntheticWriter.apply({ wmClass, match });
+  }
+
+  async #applyGhost(
+    wmClass: string,
+    match: GhostMatchResult,
+  ): Promise<Nullable<Gio.File>> {
+    const appInfo = this.#indexer.desktopAppInfo(match.app.id);
+    if (!appInfo) {
+      logger.debug(`${match.app.id} has no desktop entry, skipping`);
+      return null;
+    }
+
+    return this.ghostWriter.apply({ wmClass, appInfo, match });
   }
 
   #needsFix(app: Shell.App): boolean {
     if (app.is_window_backed()) return true;
 
+    const isSynthetic =
+      app.get_app_info()?.get_string("X-IconMatcher-Kind") === "synthetic";
+    if (isSynthetic) return true;
+
     const icon = app.get_icon()?.to_string();
     return !icon || icon === FALLBACK_ICON;
   }
 
-  // TODO: verify if everthing is necessary
   async #onAppsChanged() {
     for (const [wmClass, file] of [...this.#fixed]) {
       if (!file || (await fileExists(file))) continue;

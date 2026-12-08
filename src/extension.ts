@@ -4,8 +4,9 @@ import { AutoSync } from "./core/autoSync.js";
 import { Fixer } from "./core/fixer.js";
 import { ExtensionSettings } from "./core/settings.js";
 import { Watcher } from "./core/watcher.js";
-import { GhostHandler } from "./entries/ghostHandler.js";
+import { EntryStore } from "./entries/entryStore.js";
 import { GhostWriter } from "./entries/ghostWriter.js";
+import { SyntheticWriter } from "./entries/syntheticWriter.js";
 import { Matcher } from "./matching/matcher.js";
 import type { Nullable } from "./types.js";
 
@@ -17,8 +18,12 @@ export default class IconMatcherExtension extends Extension {
 
   enable() {
     this.#settings = new ExtensionSettings(this.getSettings());
-    const store = new GhostHandler();
-    this.#fixer = new Fixer(new Matcher(), new GhostWriter(store));
+    const store = new EntryStore();
+    this.#fixer = new Fixer(
+      new Matcher(this.#settings),
+      new GhostWriter(store),
+      new SyntheticWriter(store),
+    );
     this.#watcher = new Watcher(this.#fixer);
     this.#watcher.enable();
     this.#autoSync = new AutoSync(store, this.#settings);
