@@ -1,25 +1,38 @@
 import Gio from "gi://Gio";
 import { fileExists, readText } from "../../core/io.js";
 import { logger } from "../../core/logger.js";
+import type { ExtensionSettings } from "../../core/settings.js";
 import type {
   MappedWindow,
-  MatchResult,
   MatchStrategy,
   Nullable,
+  SyntheticMatchResult,
 } from "../../types.js";
 
-// TODO: Flatpak, the exe path in maps may not exist outside the sandbox (try /proc/<pid>/root)
-// and sync would delete the synthetic entry because of that
+// TODO: add flatpak support
 const PROC_PATH = "/proc/:pid/maps";
 
 export class ExeExtractor implements MatchStrategy {
   readonly name = "exeExtractor" as const;
 
-  match(win: MappedWindow): Nullable<MatchResult> {
-    const file = this._resolveFile(win.pid);
+  constructor(private readonly settings: ExtensionSettings) {}
 
-    const result: MatchResult = {
-      app: null,
+  async match(win: MappedWindow): Promise<Nullable<SyntheticMatchResult>> {
+    if (!this.settings.isExeExtractorEnabled) {
+      logger.debug("Exe extractor is disabled, ending early.");
+      return null;
+    }
+
+    logger.debug(`Trying to fix window with pid=${win.pid} by exe extractor.`);
+
+    const file = await this._resolveFile(win.pid);
+    if (!file) return null;
+
+    logger.debug(`Exe found on ${file.get_path()}.`);
+
+    const result: SyntheticMatchResult = {
+      exe: file,
+      title: win.title,
       kind: "synthetic",
       matchType: "exeExtractor",
       reason: "exe extraction",
@@ -30,26 +43,36 @@ export class ExeExtractor implements MatchStrategy {
   }
 
   // TODO: I am getting the first exe but sometimes it could not be the right one
+  // Hunt showdown looks like an example
   async _resolveFile(pid: string): Promise<Nullable<Gio.File>> {
     const path = PROC_PATH.replace(":pid", pid);
     const mapsFile = Gio.File.new_for_path(path);
 
     const existsMap = await fileExists(mapsFile);
-    logger.debug("BUCETA, file existe");
+    if (!existsMap) {
+      logger.debug(`Map file for pid=${pid} not found.`);
+      return null;
+    }
 
-    if (!existsMap) return null;
-    const mapContent = await readText(mapsFile);
+    let mapContent: string;
+    try {
+      mapContent = await readText(mapsFile);
+    } catch (err) {
+      logger.debug(`Could not read ${path}`, err);
+      return null;
+    }
 
     const result = this._findFirstExe(mapContent);
 
-    if (!result) return null;
+    if (!result) {
+      logger.debug("No line with exe found.");
+      return null;
+    }
 
     const exeFile = Gio.File.new_for_path(result);
     const existsExeFile = await fileExists(exeFile);
 
     if (!existsExeFile) return null;
-
-    logger.debug("BUCETA, Linha com exe", result);
 
     return exeFile;
   }

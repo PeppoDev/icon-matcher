@@ -3,7 +3,7 @@ import type GioUnix from "gi://GioUnix";
 
 export type Callback = (...args: any[]) => unknown;
 
-export type FixerOutcome = "done" | "wait-wm-class" | "retry-on-title";
+export type FixerOutcome = "done" | "wait-wm-class";
 
 export interface MappedWindow {
   readonly wmClass: string;

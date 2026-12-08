@@ -1,7 +1,8 @@
+import { ExtensionSettings } from "../core/settings.js";
 import type {
+  AnyMatchResult,
   AppCatalog,
   MappedWindow,
-  MatchResult,
   MatchStrategy,
   Nullable,
 } from "../types.js";
@@ -11,17 +12,21 @@ import { HeuristicStrategy } from "./strategies/heuristic.js";
 
 export class Matcher {
   #strategies: MatchStrategy[] = [];
-  constructor() {
+
+  constructor(settings: ExtensionSettings) {
     this.#strategies = [
       new DeterministicStrategy(),
       new HeuristicStrategy(),
-      new ExeExtractor(),
+      new ExeExtractor(settings),
     ];
   }
 
-  match(win: MappedWindow, catalog: AppCatalog): Nullable<MatchResult> {
+  async match(
+    win: MappedWindow,
+    catalog: AppCatalog,
+  ): Promise<Nullable<AnyMatchResult>> {
     for (const strategy of this.#strategies) {
-      const result = strategy.match(win, catalog);
+      const result = await strategy.match(win, catalog);
       if (result) return result;
     }
     return null;
